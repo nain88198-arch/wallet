@@ -77,6 +77,8 @@ button[aria-pressed=true]{background:#d9dbe0;border-color:#d9dbe0;color:#1e1f22}
 #jmsg{margin:8px 0 0;text-align:center;font-size:13px}#jmsg:empty{display:none}
 #jlist{margin-top:10px}.jrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
 .jrow button{min-height:0;padding:4px 10px;font-size:12px}
+#jtip{color:var(--mute);font-size:13px}
+#jtip{display:flex}#jtip svg{width:24px;height:24px}
 </style></head><body><main>
 <nav><button id="t0" aria-pressed="true">บันทึก</button><button id="t1" aria-pressed="false">กราฟและรายการ</button></nav>
 <div class="pages" id="pages"><div class="page">
@@ -84,7 +86,7 @@ button[aria-pressed=true]{background:#d9dbe0;border-color:#d9dbe0;color:#1e1f22}
 <h2 id="m2" style="text-align:center"></h2>
 <div class="big" id="bal">0</div>
 </section>
-<section class="jar"><button id="jartop" class="head"><svg class="pig" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11c0-3 3-5 7-5 2 0 3 .3 4 1l3-2v4l2 2v4h-2l-2 2v3h-3v-2H10v2H7v-3c-1-1-2-3-2-4H3v-2h2M10 9h4M16 11h.1"/></svg><span>กระเป๋าเงินเก็บ</span><b class="jsum">0 บาท</b><span>›</span></button></section>
+<section class="jar"><button id="jartop" class="head"><svg class="pig" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11c0-3 3-5 7-5 2 0 3 .3 4 1l3-2v4l2 2v4h-2l-2 2v3h-3v-2H10v2H7v-3c-1-1-2-3-2-4H3v-2h2M10 9h4M16 11h.1"/></svg><span>กระเป๋าเงินเก็บ</span><b class="jsum">0 บาท</b><span id="jtip"></span></button></section>
 <section>
 
 <div class="cols"><div><h2 class="out">จ่าย (บาท)</h2>
@@ -97,7 +99,7 @@ button[aria-pressed=true]{background:#d9dbe0;border-color:#d9dbe0;color:#1e1f22}
 <button id="save" disabled>กำลังโหลด…</button>
 <p id="msg" role="status"></p>
 </section>
-<section class="jar" id="jar"><div class="head"><svg class="pig" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11c0-3 3-5 7-5 2 0 3 .3 4 1l3-2v4l2 2v4h-2l-2 2v3h-3v-2H10v2H7v-3c-1-1-2-3-2-4H3v-2h2M10 9h4M16 11h.1"/></svg><span>กระเป๋าเงินเก็บ</span><b class="jsum">0 บาท</b></div>
+<section class="jar" id="jar"><div class="head"><span>เงินเก็บ</span></div>
 <div class="acts"><button id="jin">+ เอาเก็บ</button><button id="jout">− เอาออก</button><button id="jhis" aria-expanded="false">ดูประวัติ</button></div>
 <div id="jform" hidden><input type="number" id="jamt" inputmode="decimal" min="0" step="any" placeholder="จำนวนเงิน (บาท)" aria-label="จำนวนเงินเก็บ"><button id="jok"></button></div>
 <p id="jmsg" role="status"></p><div id="jlist" hidden></div></section>
@@ -165,8 +167,13 @@ function draw(){
   el(r,"td").append(d)});
 }
 const total=l=>Math.round(l.reduce((a,x)=>a+x.amt,0)*100)/100;
+let hide=true;
+const lock=()=>{hide=true;$("jlist").hidden=true;$("jhis").setAttribute("aria-expanded",false);draw()};
+document.addEventListener("visibilitychange",()=>{if(document.hidden)lock()});
+window.addEventListener("pageshow",e=>{if(e.persisted)lock()});
 function drawJar(jar){
- document.querySelectorAll(".jsum").forEach(e=>e.textContent=fmt(total(jar))+" บาท");
+ $("jtip").innerHTML='<svg viewBox="0 0 24 24" role="img" aria-label="'+(hide?"แสดงยอด":"ซ่อนยอด")+'"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.500 2.500 0 0 0 0-5z'+(hide?"M4 20L20 4":"")+'"/></svg>';
+ document.querySelectorAll(".jsum").forEach(e=>e.textContent=(hide?"••••":fmt(total(jar)))+" บาท");
  const box=$("jlist");box.textContent=jar.length?"":"ยังไม่มีประวัติ";
  [...jar].sort((a,b)=>b.at-a.at).forEach(x=>{
   const r=document.createElement("div");r.className="jrow";
@@ -183,7 +190,7 @@ const openForm=n=>{dir=n;$("jform").hidden=false;$("jok").textContent=n>0?"ย�
 $("jin").onclick=()=>openForm(1);
 $("jout").onclick=()=>openForm(-1);
 $("jhis").onclick=()=>{$("jlist").hidden=!$("jlist").hidden;$("jhis").setAttribute("aria-expanded",!$("jlist").hidden)};
-$("jartop").onclick=()=>$("jar").scrollIntoView({behavior:"smooth"});
+$("jartop").onclick=()=>{hide=!hide;draw()};
 $("jok").onclick=async()=>{
  const n=+$("jamt").value,say=t=>$("jmsg").textContent=t;
  if(!(n>0))return say("ใส่จำนวนเงินก่อนครับ");
