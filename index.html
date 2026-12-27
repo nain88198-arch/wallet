@@ -64,6 +64,19 @@ button[aria-pressed=true]{background:#d9dbe0;border-color:#d9dbe0;color:#1e1f22}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cols>div{min-width:0}.cols>div+div{border-left:1px solid var(--line);padding-left:10px}
 .col{display:grid;gap:6px;margin-top:8px}.col button{display:flex;align-items:center;gap:6px;text-align:left;padding:6px 8px;font-size:13px;line-height:1.3}.col svg{flex:0 0 16px;width:16px}
 .side{width:auto;grid-template-columns:1fr 1fr}.side select{grid-column:1/-1}
+.jar svg.pig{width:32px;height:32px;flex:0 0 32px;color:#a9a8ee}
+.jar .head{display:flex;align-items:center;gap:12px;width:100%;text-align:left}
+.jar button.head{background:none;border:0;padding:0}
+.jar .head span:first-of-type{flex:1;font-weight:600}
+.jsum{background:#2e3158;color:#fff;border-radius:10px;padding:6px 12px}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.acts button{padding:6px 4px;font-size:14px}
+#jin{background:#17352a;border-color:#2f7a55;color:#6fe0a0}
+#jout{background:#3d2226;border-color:#8f4048;color:#ff8d86}
+#jform{display:grid;gap:8px;margin-top:10px}#jform[hidden],#jlist[hidden]{display:none}
+#jmsg{margin:8px 0 0;text-align:center;font-size:13px}#jmsg:empty{display:none}
+#jlist{margin-top:10px}.jrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.jrow button{min-height:0;padding:4px 10px;font-size:12px}
 </style></head><body><main>
 <nav><button id="t0" aria-pressed="true">บันทึก</button><button id="t1" aria-pressed="false">กราฟและรายการ</button></nav>
 <div class="pages" id="pages"><div class="page">
@@ -71,6 +84,7 @@ button[aria-pressed=true]{background:#d9dbe0;border-color:#d9dbe0;color:#1e1f22}
 <h2 id="m2" style="text-align:center"></h2>
 <div class="big" id="bal">0</div>
 </section>
+<section class="jar"><button id="jartop" class="head"><svg class="pig" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11c0-3 3-5 7-5 2 0 3 .3 4 1l3-2v4l2 2v4h-2l-2 2v3h-3v-2H10v2H7v-3c-1-1-2-3-2-4H3v-2h2M10 9h4M16 11h.1"/></svg><span>กระเป๋าเงินเก็บ</span><b class="jsum">0 บาท</b><span>›</span></button></section>
 <section>
 
 <div class="cols"><div><h2 class="out">จ่าย (บาท)</h2>
@@ -83,6 +97,10 @@ button[aria-pressed=true]{background:#d9dbe0;border-color:#d9dbe0;color:#1e1f22}
 <button id="save" disabled>กำลังโหลด…</button>
 <p id="msg" role="status"></p>
 </section>
+<section class="jar" id="jar"><div class="head"><svg class="pig" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11c0-3 3-5 7-5 2 0 3 .3 4 1l3-2v4l2 2v4h-2l-2 2v3h-3v-2H10v2H7v-3c-1-1-2-3-2-4H3v-2h2M10 9h4M16 11h.1"/></svg><span>กระเป๋าเงินเก็บ</span><b class="jsum">0 บาท</b></div>
+<div class="acts"><button id="jin">+ เอาเก็บ</button><button id="jout">− เอาออก</button><button id="jhis" aria-expanded="false">ดูประวัติ</button></div>
+<div id="jform" hidden><input type="number" id="jamt" inputmode="decimal" min="0" step="any" placeholder="จำนวนเงิน (บาท)" aria-label="จำนวนเงินเก็บ"><button id="jok"></button></div>
+<p id="jmsg" role="status"></p><div id="jlist" hidden></div></section>
 </div><div class="page">
 <section><div class="pick"><select id="msel" aria-label="เดือน"></select><select id="wsel" aria-label="จ่ายด้วย"><option value="">ทุกช่องทาง</option><option>เงินสด</option><option>โอน/พร้อมเพย์</option><option>บัตรเครดิต</option></select></div>
 <h2>เงินหมดไปกับอะไร</h2><div id="bycat"></div>
@@ -109,11 +127,13 @@ function form(){
  if(col||local)$("save").textContent="บันทึก";
 }
 function draw(){
- const key=iso(view).slice(0,7),m=items.filter(x=>x.date.startsWith(key)).sort((a,b)=>b.date.localeCompare(a.date)||(b.time||"").localeCompare(a.time||"")||b.at-a.at);
+ const key=iso(view).slice(0,7),m=items.filter(x=>x.type!=="ออม"&&x.date.startsWith(key)).sort((a,b)=>b.date.localeCompare(a.date)||(b.time||"").localeCompare(a.time||"")||b.at-a.at);
  const sum=t=>m.filter(x=>x.type===t).reduce((s,x)=>s+x.amt,0),i=sum("รายรับ"),o=sum("รายจ่าย");
  const label=view.toLocaleDateString("th-TH",{month:"long",year:"numeric"});
  $("m2").textContent=label;
- $("bal").textContent=fmt(i-o);
+ const jar=items.filter(x=>x.type==="ออม"),kept=jar.filter(x=>x.date.startsWith(key)).reduce((a,x)=>a+x.amt,0);
+ $("bal").textContent=fmt(Math.round((i-o-kept)*100)/100);
+ drawJar(jar);
  const el=(p,tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;p.append(e);return e};
  const w=$("wsel").value,cats={};
  m.filter(x=>x.type==="รายจ่าย"&&(!w||x.way===w)).forEach(x=>cats[x.cat]=(cats[x.cat]||0)+x.amt);
@@ -144,6 +164,37 @@ function draw(){
    try{if(local){items=items.filter(y=>y!==x);keep();draw()}else await col.doc(x.id).delete()}catch(e){$("msg").textContent="ลบไม่สำเร็จ ลองอีกครั้ง"}};
   el(r,"td").append(d)});
 }
+const total=l=>Math.round(l.reduce((a,x)=>a+x.amt,0)*100)/100;
+function drawJar(jar){
+ document.querySelectorAll(".jsum").forEach(e=>e.textContent=fmt(total(jar))+" บาท");
+ const box=$("jlist");box.textContent=jar.length?"":"ยังไม่มีประวัติ";
+ [...jar].sort((a,b)=>b.at-a.at).forEach(x=>{
+  const r=document.createElement("div");r.className="jrow";
+  const t=document.createElement("span");t.textContent=new Date(x.date+"T12:00").toLocaleDateString("th-TH",{day:"numeric",month:"short"})+" "+(x.time||"").slice(0,5);
+  const a=document.createElement("b");a.className=x.amt>0?"in":"out";a.textContent=(x.amt>0?"เก็บ +":"ออก −")+fmt(Math.abs(x.amt));
+  const d=document.createElement("button");d.textContent="ลบ";
+  d.onclick=async()=>{if(d.textContent==="ลบ"){d.textContent="ยืนยันลบ";return}
+   if(total(jar)-x.amt<0){$("jmsg").textContent="ลบไม่ได้ ยอดเก็บจะติดลบ";return}
+   try{if(local){items=items.filter(y=>y!==x);keep();draw()}else await col.doc(x.id).delete()}catch(e){$("jmsg").textContent="ลบไม่สำเร็จ"}};
+  r.append(t,a,d);box.append(r)});
+}
+let dir=1;
+const openForm=n=>{dir=n;$("jform").hidden=false;$("jok").textContent=n>0?"ยืนยันเอาเก็บ":"ยืนยันเอาออก";$("jmsg").textContent="";$("jamt").focus()};
+$("jin").onclick=()=>openForm(1);
+$("jout").onclick=()=>openForm(-1);
+$("jhis").onclick=()=>{$("jlist").hidden=!$("jlist").hidden;$("jhis").setAttribute("aria-expanded",!$("jlist").hidden)};
+$("jartop").onclick=()=>$("jar").scrollIntoView({behavior:"smooth"});
+$("jok").onclick=async()=>{
+ const n=+$("jamt").value,say=t=>$("jmsg").textContent=t;
+ if(!(n>0))return say("ใส่จำนวนเงินก่อนครับ");
+ if(dir<0&&n>total(items.filter(x=>x.type==="ออม")))return say("เงินเก็บมีไม่พอครับ");
+ const now=new Date(),x={type:"ออม",cat:"เงินเก็บ",way:"",amt:dir*n,date:day(0),time:now.toTimeString().slice(0,8),note:"",at:+now};
+ $("jok").disabled=true;
+ try{if(local){items.push(x);keep()}else await col.doc("e"+x.at).set(x);
+  view=new Date(x.date.slice(0,7)+"-01T12:00");draw();$("jamt").value="";$("jform").hidden=true;say(dir>0?"เก็บเงินแล้วครับ":"เอาเงินออกแล้วครับ")}
+ catch(e){say("บันทึกไม่สำเร็จ ลองอีกครั้ง")}
+ $("jok").disabled=false;
+};
 function keep(){try{localStorage.setItem("ledger",JSON.stringify(items))}catch(e){$("msg").textContent="เครื่องนี้เก็บข้อมูลไม่ได้ ปิดหน้าแล้วรายการจะหาย"}}
 const START="2026-12-26";
 let typed=false;
